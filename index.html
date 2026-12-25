@@ -161,7 +161,10 @@
     <div style="font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 16px;" id="suspendedDesc">
       Срок действия аренды сервиса истёк. Свяжитесь с администратором или владельцем платформы для продления.
     </div>
-    <a href="https://t.me" target="_blank" class="btn-main" style="display:inline-block; text-decoration:none;" id="suspendedContactBtn">💬 Написать для продления</a>
+        <a href="https://t.me" target="_blank" class="btn-main" style="display:inline-block; text-decoration:none; margin-bottom:10px;" id="suspendedContactBtn">💳 Оплатить / Продлить аренду</a>
+    <div id="suspendedOfertaWrap" class="hidden" style="margin-top:8px;">
+      <a href="#" target="_blank" id="suspendedOfertaLink" style="font-size:12px; color:var(--accent-text);">📄 Публичный договор (оферта)</a>
+    </div>
   </div>
 </div>
 
@@ -370,9 +373,20 @@
           <input type="color" id="bizCustomAccent" style="width:100%; height:42px; border:none; border-radius:10px; background:none;" oninput="setCustomAccent(this.value)">
         </div>
       </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-box" id="masterSubInfoBox" style="border-color: var(--accent);">
+      <div class="admin-box-title">💳 Ваша подписка и документы</div>
+      <div style="font-size:13px; margin-bottom:6px;">Тариф: <b id="masterSubPlanText">PRO</b> • Оплачено до: <b id="masterSubDateText">—</b></div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <a href="https://t.me" target="_blank" class="btn-main" style="flex:1; text-align:center; text-decoration:none; padding:10px;" id="masterPayBtn">💳 Продлить</a>
+        <a href="#" target="_blank" class="btn-sm btn-secondary hidden" style="padding:10px 12px;" id="masterOfertaBtn">📄 Оферта</a>
+      </div>
     </div>
   </div>
-
+  
   <div id="adminSuperTab" class="hidden">
     <div class="admin-box" style="border-color: var(--warning);">
       <div class="admin-box-title">👑 Управление подпиской клиента (SuperAdmin)</div>
@@ -428,7 +442,7 @@
   let isAdminUser = false;
   let isSuperAdminUser = false;
   let isDemoMode = false;
-  let subscription = { plan: 'pro', active: true, paidUntil: '2027-12-31', ownerContact: '@arshavskiy' };
+  let subscription = { plan: 'pro', active: true, paidUntil: '2027-12-31', ownerContact: '@chetne' };
   let appliedPromo = null;
   let lastCreatedBooking = null;
 
@@ -559,7 +573,7 @@
     document.getElementById('superPlanSelect').value = subscription.plan || 'pro';
     document.getElementById('superActiveSelect').value = String(subscription.active !== false);
     document.getElementById('superPaidUntilInput').value = subscription.paidUntil || '';
-    document.getElementById('superOwnerContactInput').value = subscription.ownerContact || '@arshavskiy';
+    document.getElementById('superOwnerContactInput').value = subscription.ownerContact || '@chetne';
   }
   async function initAppFromCloud() {
     loadNiche('nails');
@@ -944,8 +958,20 @@
     document.getElementById('clientNavBar').classList.toggle('hidden', !isActive);
     document.getElementById('clientBottomBar').classList.toggle('hidden', !isActive);
 
-    const contact = (subscription.ownerContact || '@arshavskiy').replace('@', '');
-    document.getElementById('suspendedContactBtn').href = 'https://' + 't.me/' + contact;
+    const contact = (subscription.ownerContact || '@chetne').replace('@', '');
+        const payHref = subscription.payUrl || ('https://' + 't.me/' + contact);
+    document.getElementById('suspendedContactBtn').href = payHref;
+    document.getElementById('masterPayBtn').href = payHref;
+    document.getElementById('masterSubPlanText').innerText = (subscription.plan || 'pro').toUpperCase();
+    document.getElementById('masterSubDateText').innerText = subscription.paidUntil || 'Без ограничений';
+
+    const ofUrl = subscription.ofertaUrl || '';
+    document.getElementById('suspendedOfertaWrap').classList.toggle('hidden', !ofUrl);
+    document.getElementById('masterOfertaBtn').classList.toggle('hidden', !ofUrl);
+    if (ofUrl) {
+      document.getElementById('suspendedOfertaLink').href = ofUrl;
+      document.getElementById('masterOfertaBtn').href = ofUrl;
+    }
 
     const badge = document.getElementById('headerPlanBadge');
     if (isAdminUser) {
@@ -1236,7 +1262,7 @@
     subscription.plan = document.getElementById('superPlanSelect').value;
     subscription.active = document.getElementById('superActiveSelect').value === 'true';
     subscription.paidUntil = document.getElementById('superPaidUntilInput').value;
-    subscription.ownerContact = document.getElementById('superOwnerContactInput').value.trim() || '@arshavskiy';
+    subscription.ownerContact = document.getElementById('superOwnerContactInput').value.trim() || '@chetne';
     applyPlanRestrictions(); renderBrandHeader(); renderAll();
   }
 
