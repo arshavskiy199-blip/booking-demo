@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Онлайн-запись</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --card-alt: #0b1120; --border: #334155;
+      --accent: #6366f1; --accent-soft: rgba(99, 102, 241, 0.16); --accent-text: #a5b4fc;
+      --success: #10b981; --danger: #ef4444; --warning: #f59e0b; --text: #f8fafc; --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 92px; }
+    header { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 16px; position: sticky; top: 0; z-index: 50; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo { width: 42px; height: 42px; border-radius: 12px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; overflow: hidden; color: #fff; }
+    .brand-logo img { width: 100%; height: 100%; object-fit: cover; }
+    .brand-info { min-width: 0; }
+    .brand-title { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mode-switch { display: flex; background: var(--bg); padding: 3px; border-radius: 10px; border: 1px solid var(--border); flex-shrink: 0; }
+    .mode-btn { border: none; background: transparent; color: var(--muted); padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .mode-btn.active { background: var(--accent); color: #fff; }
+    .client-nav { display: flex; gap: 8px; margin-top: 10px; }
+    .client-nav-btn { flex: 1; padding: 8px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; }
+    .client-nav-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+    .niche-bar { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 10px; }
+    .niche-bar::-webkit-scrollbar { display: none; }
+    .niche-chip { background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 5px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .niche-chip.active { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+    .route-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin-top: 10px; font-size: 12px; }
+    .route-links { display: flex; gap: 6px; flex-shrink: 0; }
+    .route-pill { background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--accent); padding: 4px 8px; border-radius: 7px; font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .container { max-width: 520px; margin: 0 auto; padding: 16px; }
+    .step-section { margin-bottom: 20px; }
+    .step-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .step-num { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+    .services-list { display: flex; flex-direction: column; gap: 8px; }
+    .service-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .service-card.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .service-name { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+    .service-meta { font-size: 12px; color: var(--muted); }
+    .service-price { font-size: 15px; font-weight: 700; color: var(--accent-text); white-space: nowrap; margin-left: 10px; }
+    .masters-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .master-card { background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; padding: 10px; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .master-card.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .master-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--card-alt); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .calendar-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .cal-month-title { font-size: 15px; font-weight: 700; text-transform: capitalize; }
+    .cal-arrow { width: 32px; height: 32px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); color: var(--text); font-size: 16px; cursor: pointer; }
+    .cal-arrow:disabled { opacity: 0.35; cursor: not-allowed; }
+    .cal-weekdays, .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .cal-weekdays { font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .cal-day { aspect-ratio: 1 / 1; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .cal-day.past, .cal-day.dayoff { color: var(--muted); opacity: 0.35; cursor: not-allowed; text-decoration: line-through; }
+    .cal-day.today { border-color: var(--accent); }
+    .cal-day.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .cal-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--success); margin-top: 2px; }
+    .cal-day.selected .cal-dot { background: #fff; }
+    .slots-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .slot-btn { background: var(--card); border: 1.5px solid var(--border); color: var(--text); padding: 10px 4px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; text-align: center; }
+    .slot-btn.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .slot-btn.booked { background: var(--card-alt); border-color: transparent; color: var(--muted); opacity: 0.45; text-decoration: line-through; cursor: not-allowed; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .stat-val { font-size: 18px; font-weight: 700; color: var(--accent-text); }
+    .input-group { display: flex; flex-direction: column; gap: 10px; }
+    .field { width: 100%; background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 11px 13px; border-radius: 10px; font-size: 14px; outline: none; }
+    .field:focus { border-color: var(--accent); }
+    .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); padding: 12px 16px; z-index: 40; }
+    .bottom-inner { max-width: 520px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn-main { background: var(--accent); color: #fff; border: none; padding: 12px 20px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .btn-main:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-save { background: var(--success); color: #fff; border: none; padding: 12px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; width: 100%; margin-bottom: 14px; }
+    .admin-tabs { display: flex; gap: 5px; margin-bottom: 14px; overflow-x: auto; scrollbar-width: none; }
+    .admin-tabs::-webkit-scrollbar { display: none; }
+    .admin-tab { flex: 1; padding: 10px 6px; background: var(--card); border: 1px solid var(--border); color: var(--muted); border-radius: 10px; font-size: 11px; font-weight: 600; cursor: pointer; text-align: center; white-space: nowrap; }
+    .admin-tab.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+    .admin-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .admin-box-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .themes-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .theme-card { border: 2px solid var(--border); border-radius: 10px; padding: 10px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+    .theme-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .theme-dot { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; }
+    .logo-upload-row { display: flex; align-items: center; gap: 12px; }
+    .logo-preview { width: 52px; height: 52px; border-radius: 14px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 24px; overflow: hidden; flex-shrink: 0; color: #fff; }
+    .logo-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .btn-sm { padding: 8px 12px; border-radius: 8px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-secondary { background: var(--card-alt); border: 1px solid var(--border); color: var(--text); text-decoration: none; display: inline-block; text-align: center; }
+    .btn-danger-soft { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+    .days-toggle-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .day-toggle-btn { padding: 8px 2px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-alt); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .day-toggle-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .admin-slot-chip { padding: 8px 4px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; text-align: center; }
+    .admin-slot-chip.off { border-color: var(--border); background: var(--card-alt); color: var(--muted); opacity: 0.5; text-decoration: line-through; }
+    .booking-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+    .status-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+    .status-confirmed { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+    .status-cancelled { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(9, 13, 22, 0.88); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
+    .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px 20px; max-width: 360px; width: 100%; text-align: center; }
+    .hidden { display: none !important; }
+    input[type="file"] { display: none; }
+    .loader-bar { text-align: center; padding: 8px; font-size: 12px; color: var(--accent-text); background: var(--accent-soft); }
+    .cancel-note { font-size: 11px; color: var(--muted); margin-top: 8px; background: var(--card-alt); padding: 8px; border-radius: 8px; }
+    .master-admin-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+    .pro-lock-banner { background: rgba(245, 158, 11, 0.12); border: 1px dashed var(--warning); color: #fbbf24; border-radius: 10px; padding: 10px; font-size: 12px; margin-bottom: 10px; line-height: 1.4; }
+    .plan-badge { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px; background: var(--accent); color: #fff; text-transform: uppercase; }
+    .suspended-box { text-align: center; padding: 40px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+
+<div id="syncBanner" class="loader-bar hidden">⏳ Синхронизация расписания...</div>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <div class="brand-logo" id="headerLogo">💅</div>
+      <div class="brand-info">
+        <div class="brand-title"><span id="headerName">LUNA NAILS STUDIO</span> <span class="plan-badge hidden" id="headerPlanBadge">PRO</span></div>
+        <div class="brand-sub" id="headerAddress">Онлайн-запись</div>
+      </div>
+    </div>
+    <div class="mode-switch hidden" id="adminModeSwitch">
+      <button class="mode-btn active" id="btnClientMode" onclick="switchMode('client')">Клиент</button>
+      <button class="mode-btn" id="btnAdminMode" onclick="switchMode('admin')">Мастер</button>
+    </div>
+  </div>
+
+  <div class="route-banner hidden" id="headerRouteBanner">
+    <div style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" id="headerRouteHint">📍 Построить маршрут</div>
+    <div class="route-links">
+      <a href="#" target="_blank" class="route-pill hidden" id="headerMapLink">🗺 На карте</a>
+      <a href="#" target="_blank" class="route-pill hidden" id="headerChatLink">💬 Написать</a>
+    </div>
+  </div>
+
+  <div class="client-nav" id="clientNavBar">
+    <button class="client-nav-btn active" id="navNewBooking" onclick="switchClientSubTab('new')">✨ Записаться</button>
+    <button class="client-nav-btn" id="navMyBookings" onclick="switchClientSubTab('my')">📅 Мои записи (<span id="myBookingsCount">0</span>)</button>
+  </div>
+
+  <div class="niche-bar hidden" id="nichePresetsBar">
+    <button class="niche-chip active" onclick="loadNiche('nails', this)">💅 Маникюр</button>
+    <button class="niche-chip" onclick="loadNiche('barber', this)">💈 Барбершоп</button>
+    <button class="niche-chip" onclick="loadNiche('carwash', this)">🚗 Детейлинг</button>
+    <button class="niche-chip" onclick="loadNiche('tutor', this)">📚 Репетитор</button>
+  </div>
+</header>
+
+<div class="container hidden" id="suspendedView">
+  <div class="suspended-box">
+    <div style="font-size: 44px; margin-bottom: 10px;">⏸</div>
+    <div style="font-size: 18px; font-weight: 700; margin-bottom: 8px;">Онлайн-запись временно приостановлена</div>
+    <div style="font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 16px;" id="suspendedDesc">
+      Срок действия аренды сервиса истёк. Свяжитесь с администратором или владельцем платформы для продления.
+    </div>
+    <a href="https://t.me" target="_blank" class="btn-main" style="display:inline-block; text-decoration:none;" id="suspendedContactBtn">💬 Написать для продления</a>
+  </div>
+</div>
+
+<div class="container" id="clientView">
+  <div id="clientNewBookingTab">
+    <div class="step-section">
+      <div class="step-title"><span class="step-num">1</span> Выберите услугу</div>
+      <div class="services-list" id="servicesList"></div>
+    </div>
+
+    <div class="step-section" id="mastersSection">
+      <div class="step-title"><span class="step-num">2</span> Специалист</div>
+      <div class="masters-grid" id="mastersList"></div>
+    </div>
+
+    <div class="step-section">
+      <div class="step-title"><span class="step-num" id="dateStepNum">3</span> Дата и время</div>
+      <div class="calendar-box">
+        <div class="cal-nav">
+          <button class="cal-arrow" id="prevMonthBtn" onclick="changeMonth(-1)">‹</button>
+          <div class="cal-month-title" id="calMonthTitle"></div>
+          <button class="cal-arrow" id="nextMonthBtn" onclick="changeMonth(1)">›</button>
+        </div>
+        <div class="cal-weekdays"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
+        <div class="cal-days" id="calDaysGrid"></div>
+      </div>
+      <div class="slots-grid" id="slotsList"></div>
+    </div>
+    <div class="step-section">
+      <div class="step-title"><span class="step-num" id="contactStepNum">4</span> Ваши контакты</div>
+      <div class="input-group">
+        <input type="text" id="clientName" class="field" placeholder="Ваше имя">
+        <input type="tel" id="clientPhone" class="field" placeholder="+375 (29) 000-00-00 *" oninput="formatPhoneInput(this); updateSummary();">
+        <input type="text" id="clientComment" class="field" placeholder="Комментарий (необязательно)">
+        <div id="clientPromoBox" class="hidden">
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="clientPromoInput" class="field" placeholder="Промокод на скидку" style="text-transform:uppercase;">
+            <button type="button" class="btn-main" style="padding: 10px 14px;" onclick="applyClientPromo()">Применить</button>
+          </div>
+          <div id="promoStatusMsg" style="font-size:12px; margin-top:6px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="clientMyBookingsTab" class="hidden">
+    <div id="myBookingsList"></div>
+  </div>
+</div>
+
+<div class="bottom-bar" id="clientBottomBar">
+  <div class="bottom-inner">
+    <div>
+      <div style="font-size:12px; color:var(--muted);" id="summaryText">Выберите дату и время</div>
+      <div style="font-size:16px; font-weight:700;" id="summaryPrice">0 BYN</div>
+    </div>
+    <button class="btn-main" id="submitBookingBtn" onclick="confirmBooking()" disabled>Записаться</button>
+  </div>
+</div>
+
+<div class="container hidden" id="adminView">
+  <div class="admin-box hidden" id="demoPlanSwitcherBox" style="border-color: var(--accent); background: var(--accent-soft);">
+    <div style="font-size:12px; font-weight:700; margin-bottom:6px;">🧪 Демо-тест тарифов (переключайте, чтобы проверить функции):</div>
+    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px;">
+      <button class="btn-sm btn-secondary" id="demoPlanStart" onclick="setDemoPlan('start')">🌱 Start</button>
+      <button class="btn-sm btn-secondary" id="demoPlanStandard" onclick="setDemoPlan('standard')">🚀 Standard</button>
+      <button class="btn-sm btn-secondary" id="demoPlanPro" onclick="setDemoPlan('pro')">👑 Pro</button>
+    </div>
+  </div>
+
+  <button class="btn-save" id="saveConfigBtn" onclick="saveConfigToCloud()">💾 Сохранить все настройки в облако</button>
+
+  <div class="admin-tabs">
+    <button class="admin-tab active" id="tabBookings" onclick="switchAdminTab('bookings')">📅 Записи (<span id="bookingsCount">0</span>)</button>
+    <button class="admin-tab" id="tabSchedule" onclick="switchAdminTab('schedule')">⏰ График</button>
+    <button class="admin-tab" id="tabServices" onclick="switchAdminTab('services')">📋 Услуги</button>
+    <button class="admin-tab" id="tabMarketing" onclick="switchAdminTab('marketing')">🎟 Акции</button>
+    <button class="admin-tab" id="tabBrand" onclick="switchAdminTab('brand')">🎨 Бренд</button>
+    <button class="admin-tab hidden" id="tabSuper" onclick="switchAdminTab('super')" style="border-color:var(--warning); color:#fbbf24;">👑 Владелец</button>
+  </div>
+
+  <div id="adminBookingsTab">
+    <div class="stats-grid" id="adminStatsGrid">
+      <div class="stat-card">
+        <div class="stat-label" id="statMonthLabel">Записей за месяц</div>
+        <div class="stat-val" id="statMonthCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Выручка за месяц</div>
+        <div class="stat-val" id="statMonthRevenue">0 BYN</div>
+      </div>
+    </div>
+    <div id="adminBookingsList"></div>
+  </div>
+
+  <div id="adminScheduleTab" class="hidden">
+    <div class="admin-box">
+      <div class="admin-box-title">🗓 Общие рабочие дни студии</div>
+      <div class="days-toggle-grid" id="workDaysGrid"></div>
+    </div>
+
+    <div class="admin-box">
+      <div class="admin-box-title">⚙️ Генератор сетки часов</div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+        <div><div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Начало</div><input type="time" id="genStartTime" class="field" value="10:00"></div>
+        <div><div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Конец</div><input type="time" id="genEndTime" class="field" value="20:00"></div>
+        <div>
+          <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Шаг</div>
+          <select id="genStepMins" class="field">
+            <option value="30">30 мин</option><option value="45">45 мин</option><option value="60" selected>60 мин</option><option value="90">90 мин</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-main" style="width:100%;" onclick="generateSlotsFromRange()">🔄 Сформировать сетку</button>
+    </div>
+
+    <div class="admin-box">
+      <div class="admin-box-title"><span>🕒 Слоты (нажмите, чтобы вкл/выкл)</span></div>
+      <div class="slots-grid" id="adminSlotsGrid" style="margin-bottom: 12px;"></div>
+      <div style="display: flex; gap: 8px;">
+        <input type="time" id="customSlotInput" class="field" value="18:15">
+        <button class="btn-main" onclick="addCustomSlot()">+ Добавить</button>
+      </div>
+    </div>
+
+    <div class="admin-box">
+      <div class="admin-box-title">🔒 Закрыть окно на дату</div>
+      <input type="date" id="blockDateInput" class="field" style="margin-bottom:10px;" onchange="renderDayBlocksGrid()">
+      <div class="slots-grid" id="dayBlocksGrid"></div>
+    </div>
+  </div>
+  <div id="adminServicesTab" class="hidden">
+    <div class="admin-box">
+      <div class="admin-box-title">➕ Добавить услугу</div>
+      <div class="input-group">
+        <input type="text" id="newSrvName" class="field" placeholder="Название услуги">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <input type="number" id="newSrvPrice" class="field" placeholder="Цена">
+          <input type="number" id="newSrvDuration" class="field" placeholder="Минут" value="60">
+        </div>
+        <button class="btn-main" onclick="addNewService()">Добавить в прайс</button>
+      </div>
+    </div>
+    <div id="adminServicesList" class="services-list" style="margin-bottom: 16px;"></div>
+
+  </div>
+
+  <div id="adminMarketingTab" class="hidden">
+    <div id="marketingProLock" class="pro-lock-banner hidden">🔒 Промокоды и рассылки по базе клиентов доступны только на тарифе <b>Pro</b>.</div>
+    <div id="marketingProContent">
+      <div class="admin-box">
+        <div class="admin-box-title">🎟 Промокоды на скидку</div>
+        <div class="input-group" style="margin-bottom:12px;">
+          <input type="text" id="newPromoCode" class="field" placeholder="Код (например: INSTA15)" style="text-transform:uppercase;">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <select id="newPromoType" class="field">
+              <option value="percent">Скидка в %</option>
+              <option value="fixed">Фикс. сумма</option>
+            </select>
+            <input type="number" id="newPromoValue" class="field" placeholder="Размер (напр. 15)">
+          </div>
+          <button class="btn-main" onclick="addNewPromo()">+ Создать промокод</button>
+        </div>
+        <div id="adminPromosList"></div>
+      </div>
+
+      <div class="admin-box">
+        <div class="admin-box-title">📢 Рассылка клиентам в Telegram</div>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Сообщение получат все клиенты, которые записывались через бота:</div>
+        <textarea id="broadcastText" class="field" rows="3" placeholder="Например: 🔥 Освободилось окошко завтра в 14:00! Запишитесь со скидкой 10% по промокоду HOT10"></textarea>
+        <button class="btn-main" style="width:100%; margin-top:8px;" id="sendBroadcastBtn" onclick="sendBroadcast()">🚀 Отправить рассылку</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminBrandTab" class="hidden">
+    <div class="admin-box">
+      <div class="admin-box-title">🏢 О компании и контакты</div>
+      <div class="input-group">
+        <div id="brandStandardBlock">
+          <div class="logo-upload-row" style="margin-bottom:10px;">
+            <div class="logo-preview" id="adminLogoPreview">💅</div>
+            <div style="display: flex; flex-direction: column; gap: 6px; flex: 1;">
+              <label class="btn-sm btn-secondary" for="uploadLogoInput">📸 Загрузить лого</label>
+              <input type="file" id="uploadLogoInput" accept="image/*">
+              <div style="display: flex; gap: 6px;">
+                <input type="text" id="bizIconInput" class="field" style="padding: 6px 10px;" placeholder="Эмодзи" oninput="updateBusinessInfo()">
+                <button class="btn-sm btn-danger-soft" onclick="clearLogoImage()">Сброс</button>
+              </div>
+            </div>
+          </div>
+          <div class="themes-grid" id="themesGrid" style="margin-bottom:10px;"></div>
+        </div>
+        <div id="brandStartLock" class="pro-lock-banner hidden">🔒 Свой логотип, цвета и кнопки карт доступны с тарифа <b>Standard</b>.</div>
+
+        <input type="text" id="bizNameInput" class="field" placeholder="Название студии" oninput="updateBusinessInfo()">
+        <input type="text" id="bizAddressInput" class="field" placeholder="Адрес (напр. ул. Первомайская, 28)" oninput="updateBusinessInfo()">
+        <input type="text" id="bizRouteHintInput" class="field" placeholder="Как пройти (напр. 2 этаж, каб. 4, домофон 45)" oninput="updateBusinessInfo()">
+        <input type="url" id="bizMapUrlInput" class="field" placeholder="Ссылка на Яндекс / Google Карты" oninput="updateBusinessInfo()">
+        <input type="text" id="bizMasterContactInput" class="field" placeholder="Ник мастера в Telegram (напр. @anna_nails)" oninput="updateBusinessInfo()">
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <select id="bizCurrencyInput" class="field" onchange="updateBusinessInfo()">
+            <option value="BYN">BYN</option><option value="₽">₽</option><option value="₸">₸</option><option value="$">$</option>
+          </select>
+          <input type="color" id="bizCustomAccent" style="width:100%; height:42px; border:none; border-radius:10px; background:none;" oninput="setCustomAccent(this.value)">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminSuperTab" class="hidden">
+    <div class="admin-box" style="border-color: var(--warning);">
+      <div class="admin-box-title">👑 Управление подпиской клиента (SuperAdmin)</div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">Видно только вам. После изменения нажмите «Сохранить все настройки в облако» сверху.</div>
+      <div class="input-group">
+        <div>
+          <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Текущий тариф</div>
+          <select id="superPlanSelect" class="field" onchange="updateSuperSub()">
+            <option value="start">🌱 Start (Базовый)</option>
+            <option value="standard">🚀 Standard (Оптимальный)</option>
+            <option value="pro">👑 Pro (Бизнес)</option>
+          </select>
+        </div>
+        <div>
+          <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Статус аренды</div>
+          <select id="superActiveSelect" class="field" onchange="updateSuperSub()">
+            <option value="true">✅ Активна (работает)</option>
+            <option value="false">⏸ Приостановлена (заглушка)</option>
+          </select>
+        </div>
+        <div>
+          <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Оплачено до (ГГГГ-ММ-ДД)</div>
+          <input type="date" id="superPaidUntilInput" class="field" onchange="updateSuperSub()">
+        </div>
+        <div>
+          <div style="font-size:11px; color:var(--muted); margin-bottom:4px;">Ваш контакт для продления</div>
+          <input type="text" id="superOwnerContactInput" class="field" placeholder="@arshavskiy" onchange="updateSuperSub()">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="successModal">
+  <div class="modal-box">
+    <div style="font-size: 42px; margin-bottom: 8px;">🎉</div>
+    <div style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">Вы записаны!</div>
+    <div id="modalDetails" style="font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 14px;"></div>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button class="btn-sm btn-secondary" style="width:100%; padding:10px;" onclick="downloadIcsCalendar()">📅 Добавить в календарь телефона</button>
+      <a href="#" target="_blank" class="btn-sm btn-secondary hidden" id="modalMapBtn" style="width:100%; padding:10px;">🗺 Построить маршрут на карте</a>
+      <button class="btn-main" style="width: 100%;" onclick="closeSuccessModal()">Отлично</button>
+    </div>
+  </div>
+</div>
+<script>
+  const API_BASE = 'https://booking-demo-bot.arshavskiy199.workers.dev';
+  const DEV_ID = '635820060';
+  const TIMEZONE_OFFSET_HOURS = 3;
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+  let currentUserId = '';
+  let isAdminUser = false;
+  let isSuperAdminUser = false;
+  let isDemoMode = false;
+  let subscription = { plan: 'pro', active: true, paidUntil: '2027-12-31', ownerContact: '@arshavskiy' };
+  let appliedPromo = null;
+  let lastCreatedBooking = null;
+
+  if (tg && tg.initData) {
+    tg.ready();
+    tg.expand();
+    const user = tg.initDataUnsafe?.user;
+    if (user) {
+      currentUserId = String(user.id);
+      const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ');
+      if (fullName) document.getElementById('clientName').value = fullName;
+    }
+  } else {
+    isAdminUser = true;
+    isSuperAdminUser = true;
+    document.getElementById('adminModeSwitch').classList.remove('hidden');
+  }
+
+  function hasFeature(feat) {
+    const p = subscription.plan || 'pro';
+    if (p === 'pro') return true;
+    if (p === 'standard') return ['branding', 'map', 'stats', 'multi_masters'].includes(feat);
+    return false;
+  }
+
+  const THEMES = {
+    darkIndigo: { name: 'Тёмный индиго', dot: '#6366f1', vars: { '--bg': '#0f172a', '--card': '#1e293b', '--card-alt': '#0b1120', '--border': '#334155', '--accent': '#6366f1', '--accent-soft': 'rgba(99, 102, 241, 0.16)', '--accent-text': '#a5b4fc', '--text': '#f8fafc', '--muted': '#94a3b8' } },
+    lightClean: { name: 'Светлый минимализм', dot: '#2563eb', vars: { '--bg': '#f1f5f9', '--card': '#ffffff', '--card-alt': '#e2e8f0', '--border': '#cbd5e1', '--accent': '#2563eb', '--accent-soft': 'rgba(37, 99, 235, 0.1)', '--accent-text': '#1d4ed8', '--text': '#0f172a', '--muted': '#64748b' } },
+    roseBeauty: { name: 'Нежный бьюти', dot: '#db2777', vars: { '--bg': '#fff1f2', '--card': '#ffffff', '--card-alt': '#ffe4e6', '--border': '#fecdd3', '--accent': '#db2777', '--accent-soft': 'rgba(219, 39, 119, 0.1)', '--accent-text': '#be185d', '--text': '#4c0519', '--muted': '#9f1239' } },
+    goldBarber: { name: 'Премиум графит', dot: '#d97706', vars: { '--bg': '#121212', '--card': '#1f1f1f', '--card-alt': '#0a0a0a', '--border': '#333333', '--accent': '#d97706', '--accent-soft': 'rgba(217, 119, 6, 0.18)', '--accent-text': '#fbbf24', '--text': '#fafafa', '--muted': '#a3a3a3' } }
+  };
+
+  let currentThemeKey = 'darkIndigo';
+  function applyTheme(key) {
+    currentThemeKey = key;
+    const t = THEMES[key] || THEMES.darkIndigo;
+    Object.entries(t.vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+    document.getElementById('bizCustomAccent').value = t.vars['--accent'];
+    document.getElementById('themesGrid').innerHTML = Object.entries(THEMES).map(([k, th]) => `
+      <div class="theme-card ${k === currentThemeKey ? 'active' : ''}" onclick="applyTheme('${k}')">
+        <div class="theme-dot" style="background:${th.dot};"></div><span>${th.name}</span>
+      </div>`).join('');
+  }
+  function setCustomAccent(hex) {
+    state.customAccent = hex;
+    document.documentElement.style.setProperty('--accent', hex);
+    document.documentElement.style.setProperty('--accent-text', hex);
+    document.documentElement.style.setProperty('--accent-soft', hex + '26');
+  }
+  const NICHES = {
+    nails: { theme: 'roseBeauty', icon: '💅', name: 'LUNA NAILS STUDIO', address: 'ул. Первомайская, 28', routeHint: '2 этаж, каб. 4 (домофон 45)', mapUrl: '', masterContact: '@anna_nails', currency: 'BYN', promos: [{code:'FIRST15',type:'percent',value:15,usedCount:0}], workDays:[1,2,3,4,5,6], masters: [], services: [{id:'s1',name:'Маникюр + гель-лак',duration:90,price:55},{id:'s2',name:'Комби-маникюр',duration:45,price:30}], slots: [{time:'10:00',enabled:true},{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'13:00',enabled:false},{time:'14:00',enabled:true},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true},{time:'19:00',enabled:true}] },
+    barber: { theme: 'goldBarber', icon: '💈', name: 'BROTHERHOOD BARBER', address: 'пр-т Мира, 14', routeHint: 'Вход со стороны проспекта', mapUrl: '', masterContact: '', currency: 'BYN', promos: [{code:'BRO10',type:'percent',value:10,usedCount:0}], workDays:[1,2,3,4,5,6,0], masters: [], services: [{id:'bs1',name:'Мужская стрижка',duration:45,price:35},{id:'bs2',name:'Стрижка + борода',duration:75,price:55}], slots: [{time:'10:00',enabled:true},{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'13:00',enabled:true},{time:'14:00',enabled:false},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true},{time:'19:00',enabled:true}] },
+    carwash: { theme: 'darkIndigo', icon: '🚗', name: 'AQUA DETAILING', address: 'ул. Космонавтов, 5', routeHint: 'Бокс №2, заезд через шлагбаум', mapUrl: '', masterContact: '', currency: 'BYN', promos: [], workDays:[1,2,3,4,5,6,0], masters: [], services: [{id:'cw1',name:'Комплексная мойка',duration:60,price:45},{id:'cw2',name:'Нано-мойка + воск',duration:90,price:70}], slots: [{time:'09:00',enabled:true},{time:'10:00',enabled:true},{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'13:00',enabled:true},{time:'14:00',enabled:true},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true}] },
+    tutor: { theme: 'lightClean', icon: '📚', name: 'ENGLISH WITH ELENA', address: 'Онлайн в Zoom / Telegram', routeHint: 'Ссылку пришлю за 10 минут до урока', mapUrl: '', masterContact: '', currency: 'BYN', promos: [], workDays:[1,2,3,4,5], masters: [], services: [{id:'t1',name:'Пробный урок (40 мин)',duration:40,price:15},{id:'t2',name:'Занятие (60 мин)',duration:60,price:35}], slots: [{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true},{time:'19:00',enabled:true}] }
+  };
+
+  let state = {
+    bizName: '', bizAddress: '', routeHint: '', mapUrl: '', masterContact: '',
+    bizIcon: '💅', bizLogoDataUrl: null, currency: 'BYN', customAccent: null,
+    workDays:[1,2,3,4,5,6], services: [], masters: [], slots: [], blockedByDate: {}, promos: [],
+    selectedServiceId: null, selectedMasterId: null, selectedDate: null, selectedTime: null,
+    calYear: new Date().getFullYear(), calMonth: new Date().getMonth(), bookings: []
+  };
+
+  const MONTHS_NOM = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+
+  function toMinutes(t) { const [h, m] = t.split(':').map(Number); return h * 60 + m; }
+  function getVisitTimestampMs(dateStr, timeStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const [hh, mm] = timeStr.split(':').map(Number);
+    return Date.UTC(y, m - 1, d, hh - TIMEZONE_OFFSET_HOURS, mm, 0);
+  }
+  function getActiveWorkDays() {
+    if (hasFeature('multi_masters') && state.masters.length > 0 && state.selectedMasterId) {
+      const m = state.masters.find(x => x.id === state.selectedMasterId);
+      if (m && Array.isArray(m.workDays) && m.workDays.length > 0) return m.workDays;
+    }
+    return state.workDays;
+  }
+  function formatIsoDate(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+  function formatReadableDate(iso) { const [y, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS_GEN[m - 1]}`; }
+  function setDefaultDate() {
+    const today = new Date();
+    state.calYear = today.getFullYear(); state.calMonth = today.getMonth();
+    const activeDays = getActiveWorkDays();
+    let probe = new Date(today);
+    state.selectedDate = null;
+    for (let i = 0; i < 21; i++) {
+      if (activeDays.includes(probe.getDay())) { state.selectedDate = formatIsoDate(probe); break; }
+      probe.setDate(probe.getDate() + 1);
+    }
+    if (state.selectedDate) document.getElementById('blockDateInput').value = state.selectedDate;
+  }
+
+  function loadNiche(key, btnEl) {
+    if (btnEl) {
+      document.querySelectorAll('.niche-chip').forEach(c => c.classList.remove('active'));
+      btnEl.classList.add('active');
+    }
+    const cfg = NICHES[key];
+    state.customAccent = null;
+    applyTheme(cfg.theme);
+    Object.assign(state, {
+      bizName: cfg.name, bizAddress: cfg.address, routeHint: cfg.routeHint || '',
+      mapUrl: cfg.mapUrl || '', masterContact: cfg.masterContact || '',
+      bizIcon: cfg.icon, bizLogoDataUrl: null, currency: cfg.currency,
+      workDays: [...cfg.workDays], services: JSON.parse(JSON.stringify(cfg.services)),
+      masters: JSON.parse(JSON.stringify(cfg.masters)), slots: JSON.parse(JSON.stringify(cfg.slots)),
+      promos: JSON.parse(JSON.stringify(cfg.promos || [])), blockedByDate: {}
+    });
+    appliedPromo = null;
+    state.selectedServiceId = state.services[0]?.id || null;
+    state.selectedMasterId = state.masters[0]?.id || null;
+    setDefaultDate();
+    state.selectedTime = null;
+    syncAdminInputs(); renderBrandHeader(); renderAll();
+  }
+
+  function syncAdminInputs() {
+    document.getElementById('bizNameInput').value = state.bizName;
+    document.getElementById('bizAddressInput').value = state.bizAddress;
+    document.getElementById('bizRouteHintInput').value = state.routeHint || '';
+    document.getElementById('bizMapUrlInput').value = state.mapUrl || '';
+    document.getElementById('bizMasterContactInput').value = state.masterContact || '';
+    document.getElementById('bizIconInput').value = state.bizIcon;
+    document.getElementById('bizCurrencyInput').value = state.currency;
+    document.getElementById('superPlanSelect').value = subscription.plan || 'pro';
+    document.getElementById('superActiveSelect').value = String(subscription.active !== false);
+    document.getElementById('superPaidUntilInput').value = subscription.paidUntil || '';
+    document.getElementById('superOwnerContactInput').value = subscription.ownerContact || '@arshavskiy';
+  }
+  async function initAppFromCloud() {
+    loadNiche('nails');
+    const banner = document.getElementById('syncBanner');
+    banner.classList.remove('hidden');
+    try {
+      const res = await fetch(`${API_BASE}/api/state?userId=${encodeURIComponent(currentUserId)}`);
+      const data = await res.json();
+      if (data.ok) {
+        isDemoMode = Boolean(data.isDemo);
+        if (data.subscription) subscription = data.subscription;
+        if (data.isAdmin || !(tg && tg.initData)) {
+          isAdminUser = true;
+          document.getElementById('adminModeSwitch').classList.remove('hidden');
+        }
+        if (data.isSuperAdmin || currentUserId === DEV_ID) {
+          isSuperAdminUser = true;
+          document.getElementById('tabSuper').classList.remove('hidden');
+        }
+        if (isDemoMode) document.getElementById('demoPlanSwitcherBox').classList.remove('hidden');
+        if (data.config) {
+          Object.assign(state, data.config);
+          if (!Array.isArray(state.promos)) state.promos = [];
+          applyTheme(hasFeature('branding') ? (data.config.themeKey || 'darkIndigo') : 'darkIndigo');
+          if (hasFeature('branding') && data.config.customAccent) setCustomAccent(data.config.customAccent);
+          state.selectedServiceId = state.services[0]?.id || null;
+          state.selectedMasterId = state.masters[0]?.id || null;
+          setDefaultDate();
+          state.selectedTime = null;
+        }
+        if (Array.isArray(data.bookings)) state.bookings = data.bookings;
+        syncAdminInputs(); applyPlanRestrictions(); renderBrandHeader(); renderAll();
+      }
+    } catch (e) {
+      console.error('Ошибка загрузки:', e);
+    } finally {
+      banner.classList.add('hidden');
+    }
+  }
+
+  async function saveConfigToCloud() {
+    const btn = document.getElementById('saveConfigBtn');
+    const oldText = btn.innerText;
+    btn.innerText = '⏳ Сохранение...'; btn.disabled = true;
+    const configToSave = {
+      themeKey: currentThemeKey, customAccent: state.customAccent, bizName: state.bizName,
+      bizAddress: state.bizAddress, routeHint: state.routeHint, mapUrl: state.mapUrl,
+      masterContact: state.masterContact, bizIcon: state.bizIcon, bizLogoDataUrl: state.bizLogoDataUrl,
+      currency: state.currency, workDays: state.workDays, services: state.services,
+      masters: state.masters, slots: state.slots, blockedByDate: state.blockedByDate, promos: state.promos
+    };
+    try {
+      const payload = { userId: currentUserId, config: configToSave };
+      if (isSuperAdminUser) payload.subscription = subscription;
+      const res = await fetch(`${API_BASE}/api/config`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.ok) {
+        btn.innerText = '✅ Настройки сохранены!';
+        setTimeout(() => { btn.innerText = oldText; btn.disabled = false; }, 2000);
+      } else {
+        alert('Ошибка: ' + (data.error || 'Не удалось сохранить'));
+        btn.innerText = oldText; btn.disabled = false;
+      }
+    } catch (e) {
+      alert('Ошибка сети при сохранении'); btn.innerText = oldText; btn.disabled = false;
+    }
+  }
+  function changeMonth(delta) {
+    state.calMonth += delta;
+    if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+    else if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    document.getElementById('calMonthTitle').innerText = `${MONTHS_NOM[state.calMonth]} ${state.calYear}`;
+    const today = new Date();
+    const todayZero = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const todayIso = formatIsoDate(todayZero);
+    document.getElementById('prevMonthBtn').disabled = (state.calYear === today.getFullYear() && state.calMonth === today.getMonth());
+
+    const activeDays = getActiveWorkDays();
+    const firstDay = new Date(state.calYear, state.calMonth, 1);
+    const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+    let offset = firstDay.getDay() - 1; if (offset < 0) offset = 6;
+
+    let html = '';
+    for (let i = 0; i < offset; i++) html += `<div></div>`;
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dObj = new Date(state.calYear, state.calMonth, day);
+      const iso = formatIsoDate(dObj);
+      const isPast = dObj < todayZero;
+      const isDayOff = !activeDays.includes(dObj.getDay());
+      const disabled = isPast || isDayOff;
+      let cls = 'cal-day' + (isPast ? ' past' : (isDayOff ? ' dayoff' : '')) + (iso === todayIso ? ' today' : '') + (iso === state.selectedDate && !disabled ? ' selected' : '');
+      html += `<button class="${cls}" ${disabled ? 'disabled' : `onclick="selectDate('${iso}')"`}><span>${day}</span>${!disabled ? '<span class="cal-dot"></span>' : ''}</button>`;
+    }
+    document.getElementById('calDaysGrid').innerHTML = html;
+  }
+
+  function selectDate(iso) { state.selectedDate = iso; state.selectedTime = null; renderAll(); }
+
+  function renderServices() {
+    document.getElementById('servicesList').innerHTML = state.services.map(srv => `
+      <div class="service-card ${srv.id === state.selectedServiceId ? 'selected' : ''}" onclick="selectService('${srv.id}')">
+        <div><div class="service-name">${srv.name}</div><div class="service-meta">⏱ ${srv.duration} мин</div></div>
+        <div class="service-price">${srv.price} ${state.currency}</div>
+      </div>`).join('');
+  }
+  function selectService(id) { state.selectedServiceId = id; state.selectedTime = null; renderServices(); renderSlots(); updateSummary(); }
+
+  function renderMasters() {
+    const sec = document.getElementById('mastersSection');
+    const visibleMasters = hasFeature('multi_masters') ? state.masters : state.masters.slice(0, 1);
+    if (visibleMasters.length <= 1) {
+      sec.classList.add('hidden');
+      state.selectedMasterId = visibleMasters[0]?.id || null;
+      document.getElementById('dateStepNum').innerText = '2';
+      document.getElementById('contactStepNum').innerText = '3';
+      return;
+    }
+    sec.classList.remove('hidden');
+    document.getElementById('dateStepNum').innerText = '3';
+    document.getElementById('contactStepNum').innerText = '4';
+    document.getElementById('mastersList').innerHTML = visibleMasters.map(m => `
+      <div class="master-card ${m.id === state.selectedMasterId ? 'selected' : ''}" onclick="selectMaster('${m.id}')">
+        <div class="master-avatar">${m.avatar}</div>
+        <div><div style="font-size:13px;font-weight:600;">${m.name}</div><div style="font-size:11px;color:var(--muted);">${m.role}</div></div>
+      </div>`).join('');
+  }
+  function selectMaster(id) {
+    state.selectedMasterId = id; state.selectedTime = null;
+    if (state.selectedDate) {
+      const [y, m, d] = state.selectedDate.split('-').map(Number);
+      if (!getActiveWorkDays().includes(new Date(y, m - 1, d).getDay())) setDefaultDate();
+    }
+    renderMasters(); renderCalendar(); renderSlots(); updateSummary();
+  }
+  function renderSlots() {
+    const container = document.getElementById('slotsList');
+    if (!state.selectedDate) {
+      container.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;">Выберите свободную дату в календаре</div>';
+      return;
+    }
+    const visibleSlots = state.slots.filter(s => s.enabled);
+    const blockedToday = state.blockedByDate[state.selectedDate] || [];
+    const currentSrv = state.services.find(s => s.id === state.selectedServiceId);
+    const srvDuration = Number(currentSrv?.duration) || 60;
+
+    if (!visibleSlots.length) {
+      container.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;">Нет активных часов в графике</div>';
+      return;
+    }
+
+    container.innerHTML = visibleSlots.map(s => {
+      const slotStart = toMinutes(s.time);
+      const slotEnd = slotStart + srvDuration;
+      const isDateBlocked = blockedToday.some(bTime => {
+        const bStart = toMinutes(bTime);
+        return bStart >= slotStart && bStart < slotEnd;
+      });
+      const isBooked = isDateBlocked || state.bookings.some(b => {
+        if (b.status !== 'confirmed' || b.date !== state.selectedDate) return false;
+        if (state.selectedMasterId && b.masterId && b.masterId !== state.selectedMasterId) return false;
+        const bStart = toMinutes(b.time);
+        const bEnd = bStart + (Number(b.duration) || 60);
+        return slotStart < bEnd && slotEnd > bStart;
+      });
+      const isSel = state.selectedTime === s.time && !isBooked;
+      return `<button class="slot-btn ${isBooked ? 'booked' : ''} ${isSel ? 'selected' : ''}" ${isBooked ? 'disabled' : `onclick="selectTime('${s.time}')"`}>${s.time}</button>`;
+    }).join('');
+  }
+
+  function selectTime(t) { state.selectedTime = t; renderSlots(); updateSummary(); }
+
+  function formatPhoneInput(el) {
+    let val = el.value.replace(/[^\d+]/g, '');
+    if (val.startsWith('80') && val.length >= 2) val = '+375' + val.slice(2);
+    if (val.startsWith('375')) val = '+' + val;
+    el.value = val;
+  }
+  function isPhoneValid() { return document.getElementById('clientPhone').value.replace(/\D/g, '').length >= 9; }
+
+  function applyClientPromo() {
+    const code = document.getElementById('clientPromoInput').value.trim().toUpperCase();
+    const msgEl = document.getElementById('promoStatusMsg');
+    if (!code) { appliedPromo = null; msgEl.innerText = ''; updateSummary(); return; }
+    const found = (state.promos || []).find(p => p.code.toUpperCase() === code);
+    if (!found) {
+      appliedPromo = null;
+      msgEl.style.color = 'var(--danger)';
+      msgEl.innerText = '❌ Промокод не найден';
+    } else {
+      appliedPromo = found;
+      msgEl.style.color = 'var(--success)';
+      msgEl.innerText = found.type === 'percent' ? `✅ Скидка ${found.value}% применена!` : `✅ Скидка ${found.value} ${state.currency} применена!`;
+    }
+    updateSummary();
+  }
+
+  function calculateFinalPrice(basePrice) {
+    if (!appliedPromo || !hasFeature('promo')) return { finalPrice: basePrice, discount: 0 };
+    let discount = appliedPromo.type === 'percent' ? Math.round(basePrice * (appliedPromo.value / 100)) : Number(appliedPromo.value);
+    if (discount > basePrice) discount = basePrice;
+    return { finalPrice: basePrice - discount, discount };
+  }
+
+  function updateSummary() {
+    const srv = state.services.find(s => s.id === state.selectedServiceId);
+    const { finalPrice, discount } = srv ? calculateFinalPrice(Number(srv.price)) : { finalPrice: 0, discount: 0 };
+    document.getElementById('summaryPrice').innerHTML = srv
+      ? (discount > 0 ? `<s style="color:var(--muted);font-size:13px;">${srv.price}</s> ${finalPrice} ${state.currency}` : `${finalPrice} ${state.currency}`)
+      : `0 ${state.currency}`;
+
+    const btn = document.getElementById('submitBookingBtn');
+    if (srv && state.selectedDate && state.selectedTime) {
+      if (!isPhoneValid()) {
+        document.getElementById('summaryText').innerText = 'Укажите номер телефона для записи';
+        btn.disabled = true;
+      } else {
+        document.getElementById('summaryText').innerText = `${formatReadableDate(state.selectedDate)} в ${state.selectedTime} • ${srv.name}`;
+        btn.disabled = false;
+      }
+    } else {
+      document.getElementById('summaryText').innerText = 'Выберите дату и время';
+      btn.disabled = true;
+    }
+  }
+  async function confirmBooking() {
+    const srv = state.services.find(s => s.id === state.selectedServiceId);
+    const master = state.masters.find(m => m.id === state.selectedMasterId);
+    if (!srv || !state.selectedDate || !state.selectedTime) return;
+    if (!isPhoneValid()) { document.getElementById('clientPhone').focus(); return alert('Пожалуйста, введите корректный номер телефона'); }
+
+    const btn = document.getElementById('submitBookingBtn');
+    btn.disabled = true; btn.innerText = '⏳ Запись...';
+    const { finalPrice, discount } = calculateFinalPrice(Number(srv.price));
+
+    const newBooking = {
+      id: 'bk-' + Date.now(), clientId: currentUserId, serviceName: srv.name,
+      duration: srv.duration || 60, price: finalPrice, currency: state.currency,
+      promoCode: appliedPromo ? appliedPromo.code : null, discountAmount: discount,
+      masterId: master?.id || null, masterName: master?.name || 'Специалист',
+      date: state.selectedDate, time: state.selectedTime,
+      clientName: document.getElementById('clientName').value.trim() || 'Клиент',
+      clientPhone: document.getElementById('clientPhone').value.trim(),
+      comment: document.getElementById('clientComment').value.trim(), status: 'confirmed'
+    };
+
+    try {
+      const res = await fetch(`${API_BASE}/api/book`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ booking: newBooking })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.error || 'Не удалось забронировать время.');
+        await initAppFromCloud();
+        return;
+      }
+      state.bookings = data.bookings;
+      lastCreatedBooking = newBooking;
+      document.getElementById('modalDetails').innerHTML = `<b>${srv.name}</b> (${srv.duration} мин)<br>📅 ${formatReadableDate(state.selectedDate)} в <b>${state.selectedTime}</b><br>💰 <b>${finalPrice} ${state.currency}</b>${discount > 0 ? ` (скидка ${discount} ${state.currency})` : ''}`;
+
+      const mapBtn = document.getElementById('modalMapBtn');
+      if (hasFeature('map') && state.mapUrl) {
+        mapBtn.href = state.mapUrl; mapBtn.classList.remove('hidden');
+      } else {
+        mapBtn.classList.add('hidden');
+      }
+
+      state.selectedTime = null;
+      renderAll();
+      document.getElementById('successModal').style.display = 'flex';
+    } catch (e) {
+      alert('Ошибка сети при отправке записи');
+    } finally {
+      btn.innerText = 'Записаться'; updateSummary();
+    }
+  }
+
+  function closeSuccessModal() { document.getElementById('successModal').style.display = 'none'; }
+
+  function downloadIcsCalendar() {
+    if (!lastCreatedBooking) return;
+    const b = lastCreatedBooking;
+    const startMs = getVisitTimestampMs(b.date, b.time);
+    const endMs = startMs + (Number(b.duration) || 60) * 60000;
+    const fmt = ms => new Date(ms).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    const ics = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT',
+      `DTSTART:${fmt(startMs)}`, `DTEND:${fmt(endMs)}`,
+      `SUMMARY:${b.serviceName} (${state.bizName})`,
+      `LOCATION:${state.bizAddress || ''}`,
+      `DESCRIPTION:Мастер: ${b.masterName}. ${state.routeHint || ''}`,
+      'END:VEVENT', 'END:VCALENDAR'
+    ].join('\r\n');
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `booking-${b.date}.ics`;
+    link.click();
+  }
+  function switchClientSubTab(tab) {
+    const isNew = tab === 'new';
+    document.getElementById('navNewBooking').classList.toggle('active', isNew);
+    document.getElementById('navMyBookings').classList.toggle('active', !isNew);
+    document.getElementById('clientNewBookingTab').classList.toggle('hidden', !isNew);
+    document.getElementById('clientBottomBar').classList.toggle('hidden', !isNew);
+    document.getElementById('clientMyBookingsTab').classList.toggle('hidden', isNew);
+    if (!isNew) renderClientMyBookings();
+  }
+
+  function repeatBooking(srvName, masterId) {
+    const srv = state.services.find(s => s.name === srvName);
+    if (srv) state.selectedServiceId = srv.id;
+    if (masterId && state.masters.some(m => m.id === masterId)) state.selectedMasterId = masterId;
+    switchClientSubTab('new');
+    renderAll();
+  }
+
+  function renderClientMyBookings() {
+    const myList = state.bookings.filter(b => currentUserId && String(b.clientId) === currentUserId);
+    const activeCount = myList.filter(b => b.status === 'confirmed' && getVisitTimestampMs(b.date, b.time) > Date.now()).length;
+    document.getElementById('myBookingsCount').innerText = activeCount;
+
+    const container = document.getElementById('myBookingsList');
+    if (!myList.length) {
+      container.innerHTML = '<div style="text-align:center;color:var(--muted);padding:30px 10px;">У вас пока нет записей</div>';
+      return;
+    }
+
+    container.innerHTML = myList.map(b => {
+      const visitMs = getVisitTimestampMs(b.date, b.time);
+      const diffHours = (visitMs - Date.now()) / (1000 * 60 * 60);
+      const isFuture = diffHours > 0;
+      const canCancel = b.status === 'confirmed' && diffHours >= 2;
+
+      let statusHtml = b.status === 'cancelled'
+        ? '<span class="status-badge status-cancelled">Отменена</span>'
+        : (!isFuture ? '<span class="status-badge" style="background:var(--card-alt);color:var(--muted);">Завершена</span>' : '<span class="status-badge status-confirmed">Активна</span>');
+
+      let actionHtml = '';
+      if (b.status === 'confirmed' && isFuture) {
+        actionHtml = canCancel
+          ? `<button class="btn-sm btn-danger-soft" style="width:100%;margin-top:10px;" onclick="cancelMyBooking('${b.id}')">❌ Отменить запись</button>`
+          : `<div class="cancel-note">⏳ До визита осталось менее 2 часов — самостоятельная отмена недоступна. Пожалуйста, свяжитесь с мастером напрямую.</div>`;
+      } else if (hasFeature('repeat')) {
+        actionHtml = `<button class="btn-sm btn-secondary" style="width:100%;margin-top:10px;" onclick="repeatBooking('${b.serviceName.replace(/'/g, "\\'")}', '${b.masterId || ''}')">🔁 Записаться снова</button>`;
+      }
+
+      return `
+        <div class="booking-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+            <div><b>📅 ${formatReadableDate(b.date)} в ${b.time}</b><div style="font-size:13px;color:var(--accent-text);margin-top:2px;">${b.serviceName} (${b.price} ${b.currency || state.currency})</div></div>
+            ${statusHtml}
+          </div>
+          <div style="font-size:12px;color:var(--muted);">👤 Специалист: ${b.masterName} • ⏱ ${b.duration || 60} мин</div>
+          ${actionHtml}
+        </div>`;
+    }).join('');
+  }
+
+  async function cancelMyBooking(id) {
+    if (!confirm('Вы уверены, что хотите отменить эту запись?')) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/cancel`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: currentUserId, bookingId: id })
+      });
+      const data = await res.json();
+      if (!data.ok) return alert(data.error || 'Не удалось отменить запись');
+      state.bookings = data.bookings; renderAll();
+    } catch (e) {
+      alert('Ошибка сети при отмене записи');
+    }
+  }
+  function applyPlanRestrictions() {
+    const isActive = subscription.active !== false || isSuperAdminUser;
+    document.getElementById('suspendedView').classList.toggle('hidden', isActive);
+    document.getElementById('clientView').classList.toggle('hidden', !isActive);
+    document.getElementById('clientNavBar').classList.toggle('hidden', !isActive);
+    document.getElementById('clientBottomBar').classList.toggle('hidden', !isActive);
+
+    const contact = (subscription.ownerContact || '@arshavskiy').replace('@', '');
+    document.getElementById('suspendedContactBtn').href = 'https://' + 't.me/' + contact;
+
+    const badge = document.getElementById('headerPlanBadge');
+    if (isAdminUser) {
+      badge.innerText = (subscription.plan || 'pro').toUpperCase();
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+
+    document.getElementById('clientPromoBox').classList.toggle('hidden', !hasFeature('promo'));
+    document.getElementById('adminStatsGrid').classList.toggle('hidden', !hasFeature('stats'));
+    document.getElementById('marketingProLock').classList.toggle('hidden', hasFeature('promo'));
+    document.getElementById('marketingProContent').classList.toggle('hidden', !hasFeature('promo'));
+    document.getElementById('brandStandardBlock').classList.toggle('hidden', !hasFeature('branding'));
+    document.getElementById('brandStartLock').classList.toggle('hidden', hasFeature('branding'));
+
+        const lockEl = document.getElementById('mastersProLock');
+    if (lockEl) {
+      const canMulti = hasFeature('multi_masters');
+      lockEl.classList.toggle('hidden', canMulti || state.masters.length < 1);
+      document.getElementById('addMasterRow').classList.toggle('hidden', !canMulti && state.masters.length >= 1);
+      document.getElementById('mastersLimitLabel').innerText = canMulti ? '' : '(макс. 1 на тарифе Start)';
+    }
+
+    if (isDemoMode) {
+      ['Start', 'Standard', 'Pro'].forEach(p => {
+        const b = document.getElementById('demoPlan' + p);
+        if (b) b.style.borderColor = (subscription.plan === p.toLowerCase()) ? 'var(--accent)' : 'var(--border)';
+      });
+    }
+  }
+
+  function setDemoPlan(plan) {
+    subscription.plan = plan;
+    if (!hasFeature('branding')) applyTheme('darkIndigo');
+    applyPlanRestrictions(); renderBrandHeader(); renderAll();
+  }
+
+  function renderBrandHeader() {
+    document.getElementById('headerName').innerText = state.bizName || 'Название компании';
+    document.getElementById('headerAddress').innerText = state.bizAddress || 'Онлайн-запись';
+    const hLogo = document.getElementById('headerLogo'), aLogo = document.getElementById('adminLogoPreview');
+    if (hasFeature('branding') && state.bizLogoDataUrl) {
+      hLogo.innerHTML = aLogo.innerHTML = `<img src="${state.bizLogoDataUrl}">`;
+    } else {
+      hLogo.innerText = aLogo.innerText = state.bizIcon || '✨';
+    }
+
+    const rBanner = document.getElementById('headerRouteBanner');
+    const mapLink = document.getElementById('headerMapLink');
+    const chatLink = document.getElementById('headerChatLink');
+    const showMap = hasFeature('map') && (state.routeHint || state.mapUrl || state.masterContact);
+
+    rBanner.classList.toggle('hidden', !showMap);
+    if (showMap) {
+      document.getElementById('headerRouteHint').innerText = state.routeHint ? `📍 ${state.routeHint}` : '📍 Как добраться и связь';
+      mapLink.classList.toggle('hidden', !state.mapUrl);
+      if (state.mapUrl) mapLink.href = state.mapUrl;
+
+      const cleanNick = (state.masterContact || '').replace('@', '').trim();
+      chatLink.classList.toggle('hidden', !cleanNick);
+      if (cleanNick) chatLink.href = 'https://' + 't.me/' + cleanNick;
+    }
+  }
+
+  function updateBusinessInfo() {
+    state.bizName = document.getElementById('bizNameInput').value;
+    state.bizAddress = document.getElementById('bizAddressInput').value;
+    state.routeHint = document.getElementById('bizRouteHintInput').value;
+    state.mapUrl = document.getElementById('bizMapUrlInput').value;
+    state.masterContact = document.getElementById('bizMasterContactInput').value;
+    state.bizIcon = document.getElementById('bizIconInput').value;
+    state.currency = document.getElementById('bizCurrencyInput').value;
+    renderBrandHeader(); renderServices(); updateSummary(); renderAdmin();
+  }
+  document.getElementById('uploadLogoInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = 200; c.height = 200;
+        const m = Math.min(img.width, img.height);
+        c.getContext('2d').drawImage(img, (img.width-m)/2, (img.height-m)/2, m, m, 0, 0, 200, 200);
+        state.bizLogoDataUrl = c.toDataURL('image/png');
+        renderBrandHeader();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  function clearLogoImage() { state.bizLogoDataUrl = null; renderBrandHeader(); }
+
+  function generateSlotsFromRange() {
+    const startStr = document.getElementById('genStartTime').value;
+    const endStr = document.getElementById('genEndTime').value;
+    const step = parseInt(document.getElementById('genStepMins').value, 10);
+    if (!startStr || !endStr || isNaN(step)) return;
+    let cur = toMinutes(startStr);
+    const end = toMinutes(endStr);
+    if (cur >= end) return alert('Время начала должно быть раньше конца дня');
+    const newSlots = [];
+    while (cur <= end) {
+      const hh = String(Math.floor(cur / 60)).padStart(2, '0');
+      const mm = String(cur % 60).padStart(2, '0');
+      newSlots.push({ time: `${hh}:${mm}`, enabled: true });
+      cur += step;
+    }
+    state.slots = newSlots; state.selectedTime = null; renderAll();
+  }
+
+  function toggleGlobalSlot(idx) {
+    state.slots[idx].enabled = !state.slots[idx].enabled;
+    if (!state.slots[idx].enabled && state.selectedTime === state.slots[idx].time) state.selectedTime = null;
+    renderAll();
+  }
+  function addCustomSlot() {
+    const t = document.getElementById('customSlotInput').value;
+    if (!t) return;
+    if (!state.slots.some(s => s.time === t)) {
+      state.slots.push({ time: t, enabled: true });
+      state.slots.sort((a, b) => a.time.localeCompare(b.time));
+      renderAll();
+    }
+  }
+  function toggleDateBlockSlot(time) {
+    const d = document.getElementById('blockDateInput').value;
+    if (!d) return;
+    if (!state.blockedByDate[d]) state.blockedByDate[d] = [];
+    if (state.blockedByDate[d].includes(time)) {
+      state.blockedByDate[d] = state.blockedByDate[d].filter(x => x !== time);
+    } else {
+      state.blockedByDate[d].push(time);
+      if (state.selectedDate === d && state.selectedTime === time) state.selectedTime = null;
+    }
+    renderAll();
+  }
+
+  function renderScheduleAdmin() {
+    const daysOrder = [{d:1,l:'Пн'},{d:2,l:'Вт'},{d:3,l:'Ср'},{d:4,l:'Чт'},{d:5,l:'Пт'},{d:6,l:'Сб'},{d:0,l:'Вс'}];
+    document.getElementById('workDaysGrid').innerHTML = daysOrder.map(x => `
+      <button class="day-toggle-btn ${state.workDays.includes(x.d)?'active':''}" onclick="toggleWorkDay(${x.d})">${x.l}</button>`).join('');
+    document.getElementById('adminSlotsGrid').innerHTML = state.slots.map((s, idx) => `
+      <button class="admin-slot-chip ${s.enabled ? '' : 'off'}" onclick="toggleGlobalSlot(${idx})">${s.time}</button>`).join('');
+    renderDayBlocksGrid();
+  }
+
+  function renderDayBlocksGrid() {
+    const d = document.getElementById('blockDateInput').value;
+    const blocked = state.blockedByDate[d] || [];
+    document.getElementById('dayBlocksGrid').innerHTML = state.slots.filter(s => s.enabled).map(s => `
+      <button class="admin-slot-chip ${blocked.includes(s.time) ? 'off' : ''}" onclick="toggleDateBlockSlot('${s.time}')">${s.time}</button>`).join('');
+  }
+
+  function toggleWorkDay(dow) {
+    if (state.workDays.includes(dow)) {
+      if (state.workDays.length <= 1) return;
+      state.workDays = state.workDays.filter(d => d !== dow);
+    } else {
+      state.workDays.push(dow);
+    }
+    renderAll();
+  }
+  function switchMode(mode) {
+    const isClient = mode === 'client';
+    document.getElementById('btnClientMode').classList.toggle('active', isClient);
+    document.getElementById('btnAdminMode').classList.toggle('active', !isClient);
+    document.getElementById('adminView').classList.toggle('hidden', isClient);
+
+    const showPresets = !isClient && (isDemoMode || isSuperAdminUser);
+    document.getElementById('nichePresetsBar').classList.toggle('hidden', !showPresets);
+
+    if (isClient) {
+      applyPlanRestrictions();
+      const isNewTab = document.getElementById('navNewBooking').classList.contains('active');
+      document.getElementById('clientBottomBar').classList.toggle('hidden', !isNewTab || (subscription.active === false && !isSuperAdminUser));
+    } else {
+      document.getElementById('suspendedView').classList.add('hidden');
+      document.getElementById('clientView').classList.add('hidden');
+      document.getElementById('clientNavBar').classList.add('hidden');
+      document.getElementById('clientBottomBar').classList.add('hidden');
+      renderAdmin();
+    }
+  }
+
+  function switchAdminTab(tab) {
+    ['bookings','schedule','services','marketing','brand','super'].forEach(t => {
+      const btn = document.getElementById('tab' + t[0].toUpperCase() + t.slice(1));
+      const box = document.getElementById('admin' + t[0].toUpperCase() + t.slice(1) + 'Tab');
+      if (btn) btn.classList.toggle('active', t === tab);
+      if (box) box.classList.toggle('hidden', t !== tab);
+    });
+  }
+
+  function renderAdmin() {
+    document.getElementById('bookingsCount').innerText = state.bookings.filter(b => b.status === 'confirmed').length;
+    const now = new Date();
+    const curPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    document.getElementById('statMonthLabel').innerText = `Записей (${MONTHS_NOM[now.getMonth()].toLowerCase()})`;
+    const monthBookings = state.bookings.filter(b => b.status === 'confirmed' && b.date && b.date.startsWith(curPrefix));
+    document.getElementById('statMonthCount').innerText = monthBookings.length;
+    document.getElementById('statMonthRevenue').innerText = `${monthBookings.reduce((sum, b) => sum + (Number(b.price) || 0), 0)} ${state.currency}`;
+
+    document.getElementById('adminBookingsList').innerHTML = state.bookings.length ? state.bookings.map(b => `
+      <div class="booking-card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <div><b>📅 ${formatReadableDate(b.date)} • ${b.time}</b> (${b.duration || 60} мин)<div style="font-size:13px;color:var(--accent-text);">${b.serviceName} (${b.price} ${b.currency || state.currency})${b.promoCode ? ` • 🎟 ${b.promoCode}` : ''}</div></div>
+          <span class="status-badge ${b.status==='confirmed'?'status-confirmed':'status-cancelled'}">${b.status==='confirmed'?'Активна':'Отменена'}</span>
+        </div>
+        <div style="font-size:13px;">👤 <b>${b.clientName}</b> • 📞 ${b.clientPhone}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">✂️ Мастер: ${b.masterName}</div>
+        ${b.comment ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;">💬 ${b.comment}</div>` : ''}
+        ${b.status==='confirmed' ? `<button class="btn-sm btn-danger-soft" style="width:100%;margin-top:8px;" onclick="cancelBooking('${b.id}')">❌ Отменить и освободить слот</button>` : ''}
+      </div>`).join('') : '<div style="text-align:center;color:var(--muted);padding:20px;">Записей нет</div>';
+
+    document.getElementById('adminServicesList').innerHTML = state.services.map(s => `
+      <div class="service-card" style="cursor:default;">
+        <div><div class="service-name">${s.name}</div><div class="service-meta">⏱ ${s.duration} мин • ${s.price} ${state.currency}</div></div>
+        <button class="btn-sm btn-danger-soft" onclick="deleteService('${s.id}')">Удалить</button>
+      </div>`).join('');
+
+        const mastersBox = document.getElementById('adminMastersList');
+    if (mastersBox) {
+      const daysOrder = [{d:1,l:'Пн'},{d:2,l:'Вт'},{d:3,l:'Ср'},{d:4,l:'Чт'},{d:5,l:'Пт'},{d:6,l:'Сб'},{d:0,l:'Вс'}];
+      const canMulti = hasFeature('multi_masters');
+      mastersBox.innerHTML = state.masters.map(m => {
+        const mDays = Array.isArray(m.workDays) ? m.workDays : state.workDays;
+        return `
+          <div class="master-admin-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:${canMulti ? '8px' : '0'};">
+              <div>${m.avatar} <b>${m.name}</b></div>
+              <button class="btn-sm btn-danger-soft" onclick="deleteMaster('${m.id}')">Удалить</button>
+            </div>
+            ${canMulti ? `<div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Рабочие смены мастера:</div>
+            <div class="days-toggle-grid">${daysOrder.map(x => `<button class="day-toggle-btn ${mDays.includes(x.d)?'active':''}" onclick="toggleMasterWorkDay('${m.id}', ${x.d})">${x.l}</button>`).join('')}</div>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    document.getElementById('adminPromosList').innerHTML = (state.promos || []).map((p, idx) => `
+      <div class="service-card" style="cursor:default; margin-bottom:6px;">
+        <div><div class="service-name">🎟 ${p.code}</div><div class="service-meta">Скидка: ${p.value}${p.type === 'percent' ? '%' : ' ' + state.currency} • Использован: ${p.usedCount || 0} раз</div></div>
+        <button class="btn-sm btn-danger-soft" onclick="deletePromo(${idx})">Удалить</button>
+      </div>`).join('');
+
+    renderScheduleAdmin();
+  }
+  function addNewPromo() {
+    const code = document.getElementById('newPromoCode').value.trim().toUpperCase();
+    const type = document.getElementById('newPromoType').value;
+    const value = parseInt(document.getElementById('newPromoValue').value, 10);
+    if (!code || isNaN(value) || value <= 0) return alert('Укажите код и размер скидки');
+    if (!Array.isArray(state.promos)) state.promos = [];
+    state.promos.push({ code, type, value, usedCount: 0 });
+    document.getElementById('newPromoCode').value = '';
+    document.getElementById('newPromoValue').value = '';
+    renderAdmin();
+  }
+  function deletePromo(idx) { state.promos.splice(idx, 1); renderAdmin(); }
+
+  async function sendBroadcast() {
+    const text = document.getElementById('broadcastText').value.trim();
+    if (!text) return alert('Введите текст рассылки');
+    if (!confirm('Отправить это сообщение всем клиентам из базы?')) return;
+    const btn = document.getElementById('sendBroadcastBtn');
+    btn.disabled = true; btn.innerText = '⏳ Отправка...';
+    try {
+      const res = await fetch(`${API_BASE}/api/broadcast`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: currentUserId, text })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        alert(`✅ Рассылка выполнена! Доставлено: ${data.sentCount} чел.`);
+        document.getElementById('broadcastText').value = '';
+      } else {
+        alert('Ошибка: ' + (data.error || 'Не удалось отправить'));
+      }
+    } catch (e) {
+      alert('Ошибка сети при рассылке');
+    } finally {
+      btn.disabled = false; btn.innerText = '🚀 Отправить рассылку';
+    }
+  }
+
+  function updateSuperSub() {
+    subscription.plan = document.getElementById('superPlanSelect').value;
+    subscription.active = document.getElementById('superActiveSelect').value === 'true';
+    subscription.paidUntil = document.getElementById('superPaidUntilInput').value;
+    subscription.ownerContact = document.getElementById('superOwnerContactInput').value.trim() || '@arshavskiy';
+    applyPlanRestrictions(); renderBrandHeader(); renderAll();
+  }
+
+  function toggleMasterWorkDay(masterId, dow) {
+    const m = state.masters.find(x => x.id === masterId);
+    if (!m) return;
+    if (!Array.isArray(m.workDays)) m.workDays = [...state.workDays];
+    if (m.workDays.includes(dow)) {
+      if (m.workDays.length <= 1) return;
+      m.workDays = m.workDays.filter(d => d !== dow);
+    } else {
+      m.workDays.push(dow);
+    }
+    renderAll();
+  }
+
+  async function cancelBooking(id) {
+    try {
+      const res = await fetch(`${API_BASE}/api/cancel`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: currentUserId, bookingId: id })
+      });
+      const data = await res.json();
+      if (data.ok) { state.bookings = data.bookings; renderAll(); }
+    } catch (e) { alert('Ошибка при отмене записи'); }
+  }
+
+  function addNewService() {
+    const name = document.getElementById('newSrvName').value.trim();
+    const price = parseInt(document.getElementById('newSrvPrice').value, 10);
+    const duration = parseInt(document.getElementById('newSrvDuration').value, 10) || 60;
+    if (!name || isNaN(price)) return alert('Укажите название и цену');
+    state.services.push({ id: 'srv-' + Date.now(), name, price, duration });
+    document.getElementById('newSrvName').value = ''; document.getElementById('newSrvPrice').value = '';
+    renderAll();
+  }
+  function deleteService(id) {
+    if (state.services.length <= 1) return;
+    state.services = state.services.filter(s => s.id !== id);
+    if (state.selectedServiceId === id) state.selectedServiceId = state.services[0].id;
+    renderAll();
+  }
+  function addNewMaster() {
+    if (!hasFeature('multi_masters') && state.masters.length >= 1) return alert('На тарифе Start доступен только 1 мастер');
+    const name = document.getElementById('newMasterName').value.trim();
+    if (!name) return;
+    const m = { id: 'mst-' + Date.now(), name, role: 'Специалист', avatar: '👤', workDays: [...state.workDays] };
+    state.masters.push(m);
+    if (!state.selectedMasterId) state.selectedMasterId = m.id;
+    document.getElementById('newMasterName').value = '';
+    applyPlanRestrictions(); renderAll();
+  }
+  function deleteMaster(id) {
+    state.masters = state.masters.filter(m => m.id !== id);
+    if (state.selectedMasterId === id) state.selectedMasterId = state.masters[0]?.id || null;
+    applyPlanRestrictions(); renderAll();
+  }
+
+  function renderAll() {
+    renderServices(); renderMasters(); renderCalendar(); renderSlots(); updateSummary(); renderAdmin(); renderClientMyBookings();
+  }
+
+  initAppFromCloud();
+</script>
+</body>
+</html>
+
+
+
