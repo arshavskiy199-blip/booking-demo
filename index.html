@@ -965,7 +965,7 @@
     document.getElementById('masterSubPlanText').innerText = (subscription.plan || 'pro').toUpperCase();
     document.getElementById('masterSubDateText').innerText = subscription.paidUntil || 'Без ограничений';
 
-    const ofUrl = subscription.ofertaUrl || '';
+    const ofUrl = subscription.ofertaUrl || 'https://arshavskiy199-blip.github.io/booking-hub/oferta.html';
     document.getElementById('suspendedOfertaWrap').classList.toggle('hidden', !ofUrl);
     document.getElementById('masterOfertaBtn').classList.toggle('hidden', !ofUrl);
     if (ofUrl) {
