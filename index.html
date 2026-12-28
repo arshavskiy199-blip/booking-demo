@@ -6,17 +6,27 @@
   <title>Онлайн-запись</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
+      /* Палитра Сандзо Вады (Combination #148: Deep Indigo, Cinnabar, Sage, Warm Sand) */
     :root {
-      --bg: #0f172a; --card: #1e293b; --card-alt: #0b1120; --border: #334155;
-      --accent: #6366f1; --accent-soft: rgba(99, 102, 241, 0.16); --accent-text: #a5b4fc;
-      --success: #10b981; --danger: #ef4444; --warning: #f59e0b; --text: #f8fafc; --muted: #94a3b8;
+      --bg: #182030;
+      --card: #232D42;
+      --card-alt: #1C2536;
+      --border: #364563;
+      --accent: #C84B31;
+      --accent-soft: rgba(200, 75, 49, 0.18);
+      --accent-text: #F2A391;
+      --success: #6B8E78;
+      --danger: #D9534F;
+      --warning: #D4A359;
+      --text: #F5F1E8;
+      --muted: #A6B0C3;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 92px; }
     header { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 16px; position: sticky; top: 0; z-index: 50; }
     .header-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .brand-logo { width: 42px; height: 42px; border-radius: 12px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; overflow: hidden; color: #fff; }
+    .brand-logo { width: 42px; height: 42px; border-radius: 12px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; overflow: hidden; color: var(--text); }
     .brand-logo img { width: 100%; height: 100%; object-fit: cover; }
     .brand-info { min-width: 0; }
     .brand-title { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -92,7 +102,7 @@
     .logo-preview img { width: 100%; height: 100%; object-fit: cover; }
     .btn-sm { padding: 8px 12px; border-radius: 8px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; }
     .btn-secondary { background: var(--card-alt); border: 1px solid var(--border); color: var(--text); text-decoration: none; display: inline-block; text-align: center; }
-    .btn-danger-soft { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+    .btn-danger-soft { background: rgba(217, 83, 79, 0.18); color: #F59B98; }
     .days-toggle-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
     .day-toggle-btn { padding: 8px 2px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-alt); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; }
     .day-toggle-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -100,16 +110,16 @@
     .admin-slot-chip.off { border-color: var(--border); background: var(--card-alt); color: var(--muted); opacity: 0.5; text-decoration: line-through; }
     .booking-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
     .status-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
-    .status-confirmed { background: rgba(16, 185, 129, 0.15); color: #34d399; }
-    .status-cancelled { background: rgba(239, 68, 68, 0.15); color: #f87171; }
-    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(9, 13, 22, 0.88); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
+    .status-confirmed { background: rgba(107, 142, 120, 0.22); color: #A3C9B0; }
+    .status-cancelled { background: rgba(217, 83, 79, 0.18); color: #F59B98; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 20, 30, 0.9); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
     .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px 20px; max-width: 360px; width: 100%; text-align: center; }
     .hidden { display: none !important; }
     input[type="file"] { display: none; }
     .loader-bar { text-align: center; padding: 8px; font-size: 12px; color: var(--accent-text); background: var(--accent-soft); }
     .cancel-note { font-size: 11px; color: var(--muted); margin-top: 8px; background: var(--card-alt); padding: 8px; border-radius: 8px; }
     .master-admin-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
-    .pro-lock-banner { background: rgba(245, 158, 11, 0.12); border: 1px dashed var(--warning); color: #fbbf24; border-radius: 10px; padding: 10px; font-size: 12px; margin-bottom: 10px; line-height: 1.4; }
+    .pro-lock-banner { background: rgba(212, 163, 89, 0.15); border: 1px dashed var(--warning); color: #F2CE94; border-radius: 10px; padding: 10px; font-size: 12px; margin-bottom: 10px; line-height: 1.4; }
     .plan-badge { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px; background: var(--accent); color: #fff; text-transform: uppercase; }
     .suspended-box { text-align: center; padding: 40px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; margin-top: 20px; }
   </style>
@@ -468,11 +478,11 @@
     return false;
   }
 
-  const THEMES = {
-    darkIndigo: { name: 'Тёмный индиго', dot: '#6366f1', vars: { '--bg': '#0f172a', '--card': '#1e293b', '--card-alt': '#0b1120', '--border': '#334155', '--accent': '#6366f1', '--accent-soft': 'rgba(99, 102, 241, 0.16)', '--accent-text': '#a5b4fc', '--text': '#f8fafc', '--muted': '#94a3b8' } },
-    lightClean: { name: 'Светлый минимализм', dot: '#2563eb', vars: { '--bg': '#f1f5f9', '--card': '#ffffff', '--card-alt': '#e2e8f0', '--border': '#cbd5e1', '--accent': '#2563eb', '--accent-soft': 'rgba(37, 99, 235, 0.1)', '--accent-text': '#1d4ed8', '--text': '#0f172a', '--muted': '#64748b' } },
-    roseBeauty: { name: 'Нежный бьюти', dot: '#db2777', vars: { '--bg': '#fff1f2', '--card': '#ffffff', '--card-alt': '#ffe4e6', '--border': '#fecdd3', '--accent': '#db2777', '--accent-soft': 'rgba(219, 39, 119, 0.1)', '--accent-text': '#be185d', '--text': '#4c0519', '--muted': '#9f1239' } },
-    goldBarber: { name: 'Премиум графит', dot: '#d97706', vars: { '--bg': '#121212', '--card': '#1f1f1f', '--card-alt': '#0a0a0a', '--border': '#333333', '--accent': '#d97706', '--accent-soft': 'rgba(217, 119, 6, 0.18)', '--accent-text': '#fbbf24', '--text': '#fafafa', '--muted': '#a3a3a3' } }
+    const THEMES = {
+    darkIndigo: { name: 'Ночной индиго', dot: '#C84B31', vars: { '--bg': '#182030', '--card': '#232D42', '--card-alt': '#1C2536', '--border': '#364563', '--accent': '#C84B31', '--accent-soft': 'rgba(200, 75, 49, 0.18)', '--accent-text': '#F2A391', '--text': '#F5F1E8', '--muted': '#A6B0C3' } },
+    lightClean: { name: 'Тёплый шёлк', dot: '#3D5A80', vars: { '--bg': '#F5F1E8', '--card': '#FFFDF9', '--card-alt': '#EAE3D5', '--border': '#D5CCB8', '--accent': '#3D5A80', '--accent-soft': 'rgba(61, 90, 128, 0.12)', '--accent-text': '#293D57', '--text': '#232D42', '--muted': '#6E747E' } },
+    roseBeauty: { name: 'Камелия и глина', dot: '#B85A6A', vars: { '--bg': '#FAF0EE', '--card': '#FFFDFC', '--card-alt': '#F0DFDC', '--border': '#E0C4BF', '--accent': '#B85A6A', '--accent-soft': 'rgba(184, 90, 106, 0.12)', '--accent-text': '#963F4E', '--text': '#3A2328', '--muted': '#85656B' } },
+    goldBarber: { name: 'Графит и охра', dot: '#C67D28', vars: { '--bg': '#16181A', '--card': '#222528', '--card-alt': '#1A1C1E', '--border': '#383D42', '--accent': '#C67D28', '--accent-soft': 'rgba(198, 125, 40, 0.18)', '--accent-text': '#E5A95C', '--text': '#F2EDE4', '--muted': '#9A9893' } }
   };
 
   let currentThemeKey = 'darkIndigo';
